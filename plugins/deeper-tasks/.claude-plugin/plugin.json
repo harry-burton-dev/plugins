@@ -1,0 +1,8 @@
+{
+  "name": "deeper-tasks",
+  "version": "0.1.0",
+  "description": "Deepen a task before doing it: what a top professional would do, grounded in what this session can reach, rewritten as a prompt with a check that will judge the result.",
+  "author": {
+    "name": "Harry"
+  }
+}

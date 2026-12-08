@@ -1,0 +1,8 @@
+{
+  "name": "magister",
+  "version": "0.3.0",
+  "description": "Magister: a background second perspective that watches every prompt, on any kind of work. Researches, analyses intent and assumptions, confirms what should stay, and brings alternatives. Never interrupts; findings go to OneDrive Claude/magister/.",
+  "author": {
+    "name": "Harry"
+  }
+}

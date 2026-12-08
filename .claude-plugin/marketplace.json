@@ -1,0 +1,48 @@
+{
+  "name": "plugins",
+  "owner": {
+    "name": "Harry"
+  },
+  "plugins": [
+    {
+      "name": "outerpale-startup",
+      "source": "./plugins/outerpale-startup",
+      "description": "Session start work for every repository: fetches its project CLAUDE.md from claude-setup, and a skill to write one."
+    },
+    {
+      "name": "magister",
+      "source": "./plugins/magister",
+      "description": "Magister: a background second perspective that watches every prompt, on any kind of work; findings go to OneDrive."
+    },
+    {
+      "name": "magister-avatar",
+      "source": "./plugins/magister-avatar",
+      "description": "Desktop side pane: Magister's avatar while it runs, and its report cut to the finding's link."
+    },
+    {
+      "name": "outerpale-mem",
+      "source": "./plugins/outerpale-mem",
+      "description": "Memory that survives cloud sessions: OneDrive Claude/memory/<repo>/, loaded at session start, consolidated nightly."
+    },
+    {
+      "name": "outerpale-mem-global",
+      "source": "./plugins/outerpale-mem-global",
+      "description": "Global memory every session shares: OneDrive Claude/memory/_global/, loaded at session start, consolidated nightly."
+    },
+    {
+      "name": "send-to-todoist",
+      "source": "./plugins/send-to-todoist",
+      "description": "Right-click selected text, or the action items in a reply, to send them to Todoist labelled Claude; plans drafted in a side pane before they go."
+    },
+    {
+      "name": "jit",
+      "source": "./plugins/jit",
+      "description": "Just-in-time catching tests before every PR, in every repository: generated tests run on the change and its parent, likely bugs reported, tests that pin the change landed."
+    },
+    {
+      "name": "deeper-tasks",
+      "source": "./plugins/deeper-tasks",
+      "description": "Deepen a task before doing it: what a top professional would do, grounded in what the session can reach, rewritten as a prompt with a rubric, eval or test that judges the result."
+    }
+  ]
+}
