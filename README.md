@@ -22,7 +22,7 @@ Harry's own Claude Code plugins, in one marketplace.
 
 ## Status
 
-These were copied from [claude-setup](https://github.com/harry-burton-dev/claude-setup) at commit `ff5cd0c`, unchanged. claude-setup still holds its own copies, and every machine still installs from there (`plugins.lock`). Until that changes, a fix made in one place has to be made in the other.
+This repository is the master copy of each plugin. They were copied from [claude-setup](https://github.com/harry-burton-dev/claude-setup) at commit `ff5cd0c`, unchanged. claude-setup still holds those older copies, and every machine still installs from there (`plugins.lock`), so a change here reaches no session until claude-setup is switched to install from this repository.
 
 The plugins' tests (`tests/` in claude-setup) and docs (`docs/magister.md`, `docs/memory.md`, `docs/design/jit-testing.md`) have not moved.
 
@@ -38,6 +38,16 @@ claude plugin install <name>@plugins
 
 ## Check it
 
+There is no CI: run the checks in the session.
+
 ```bash
 claude plugin validate .
+```
+
+```bash
+claude plugin test plugins/magister-avatar
+```
+
+```bash
+claude plugin test plugins/send-to-todoist
 ```
