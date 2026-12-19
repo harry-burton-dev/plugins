@@ -1,0 +1,35 @@
+{
+  "name": "outer-pale",
+  "version": "1.0.0",
+  "description": "Outer-Pale's session setup in one plugin: Harry's global instructions written at session start, repository and global memory in OneDrive, the Linear workflow (one issue per session, one PR per issue), the intent reviewer, and a receipt that shows what reached the session.",
+  "author": {
+    "name": "Harry"
+  },
+  "userConfig": {
+    "team": {
+      "type": "string",
+      "title": "Linear team key",
+      "description": "Prefix of your Linear issue IDs in the Outer-Pale workspace.",
+      "default": "OUT"
+    },
+    "linear_workspace_id": {
+      "type": "string",
+      "title": "Linear workspace ID",
+      "description": "The workspace a Linear API key must belong to before hooks use it.",
+      "default": "dca1918d-09ae-4f88-9f63-c6223b86893e"
+    },
+    "linear_workspace": {
+      "type": "string",
+      "title": "Linear workspace name",
+      "description": "Shown in messages.",
+      "default": "Outer-Pale"
+    },
+    "linear_api_key": {
+      "type": "string",
+      "title": "Linear API key (optional)",
+      "description": "An Outer-Pale key lets hooks read issue titles and attach artifact links directly. A key for any other workspace is ignored.",
+      "sensitive": true,
+      "default": ""
+    }
+  }
+}
