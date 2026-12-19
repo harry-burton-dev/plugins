@@ -31,7 +31,10 @@ function findTranscript() {
 const file = findTranscript();
 const records = fs.readFileSync(file, 'utf8').split('\n').flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } });
 const att = type => records.filter(r => r.type === 'attachment' && r.attachment && r.attachment.type === type).map(r => r.attachment);
-const loaded = (att('instructions')[0] || { files: [] }).files;
+// Claude Code can load a CLAUDE.md after the session starts (another repository, after compaction), as a later
+// "instructions" attachment; count every file once, as it first loaded.
+const loaded = [];
+for (const a of att('instructions')) for (const f of a.files || []) if (!loaded.some(g => g.path === f.path)) loaded.push(f);
 const hookTexts = att('hook_additional_context').flatMap(a => [].concat(a.content || []).map(c => ({ event: a.hookName || a.hookEvent, text: String(c) })));
 
 const lines = [`outer-pale ${version} receipt for ${file}`];

@@ -15,7 +15,10 @@ cloud=""; [ "${CLAUDE_CODE_REMOTE:-}" = true ] && cloud=1
 if [ -n "$cloud" ] && command -v claude >/dev/null 2>&1; then
   old="$(node -p "require('$root/.claude-plugin/plugin.json').version" 2>/dev/null || echo '?')"
   if claude plugin marketplace update plugins >/dev/null 2>&1 && claude plugin update outer-pale@plugins >/dev/null 2>&1; then
-    new_root="$(printf '%s\n' "$(dirname "$root")"/*/ | sort -V | tail -1)"; new_root="${new_root%/}"
+    # Only a sibling that is an outer-pale version: from a checkout, the parent folder holds other plugins.
+    new_root="$(for d in "$(dirname "$root")"/*/; do
+      if [ "$(node -p "require('${d}.claude-plugin/plugin.json').name" 2>/dev/null)" = outer-pale ]; then printf '%s\n' "${d%/}"; fi
+    done | sort -V | tail -1)"
     new="$(node -p "require('$new_root/.claude-plugin/plugin.json').version" 2>/dev/null || echo '?')"
     if [ -n "$new_root" ] && [ "$new" != "$old" ]; then
       printf 'outer-pale: updated %s → %s; this session runs %s hooks, and the next session that starts from this VM runs %s.\n' "$old" "$new" "$old" "$new"
