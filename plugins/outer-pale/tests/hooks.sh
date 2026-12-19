@@ -221,4 +221,14 @@ grep -q '_global' "$root/skills/dream/SKILL.md" || fail "the repository dream do
 ok "the repository dream leaves _global to the global dream"
 
 
+# packages-login.sh: the token comes from GITHUB_PACKAGES_TOKEN or, as the outer-pale environment names it, GITHUB_PACKAGES.
+pl="$root/hooks/packages-login.sh"
+for var in GITHUB_PACKAGES_TOKEN GITHUB_PACKAGES; do
+  h="$work/pl-$var" && mkdir -p "$h"
+  (cd "$work/empty" && env -u GITHUB_PACKAGES_TOKEN -u GITHUB_PACKAGES HOME="$h" NPM_CONFIG_USERCONFIG="$h/.npmrc" "$var=ghp_test" bash "$pl")
+  grep -qx '//npm.pkg.github.com/:_authToken=ghp_test' "$h/.npmrc" || fail "no npm sign-in from $var"
+  [ "$(cat "$h/.config/setpiece/packages-token")" = ghp_test ] || fail "no setpiece token from $var"
+done
+ok "GitHub Packages sign-in works from GITHUB_PACKAGES_TOKEN or GITHUB_PACKAGES"
+
 printf '%s hook tests passed\n' "$pass"

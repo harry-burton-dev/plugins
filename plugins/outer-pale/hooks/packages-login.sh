@@ -9,13 +9,14 @@
 # Without the token it says so only when a checkout's .npmrc points at GitHub Packages.
 set -euo pipefail
 
-token="${GITHUB_PACKAGES_TOKEN:-}"
+# The outer-pale environment names it GITHUB_PACKAGES; GITHUB_PACKAGES_TOKEN is the documented name.
+token="${GITHUB_PACKAGES_TOKEN:-${GITHUB_PACKAGES:-}}"
 if [ -z "$token" ]; then
   needs=()
   for f in .npmrc */.npmrc; do
     [ -f "$f" ] && grep -q 'npm.pkg.github.com' "$f" && needs+=("$f")
   done
-  [ "${#needs[@]}" -eq 0 ] || printf 'outer-pale: %s points at GitHub Packages, but GITHUB_PACKAGES_TOKEN is not set in this cloud environment, so pnpm install of @outer-pale packages and ghcr.io pulls will fail with 401. Tell the user to add it to the cloud environment variables.\n' "${needs[*]}"
+  [ "${#needs[@]}" -eq 0 ] || printf 'outer-pale: %s points at GitHub Packages, but neither GITHUB_PACKAGES_TOKEN nor GITHUB_PACKAGES is set in this cloud environment, so pnpm install of @outer-pale packages and ghcr.io pulls will fail with 401. Tell the user to add it to the cloud environment variables.\n' "${needs[*]}"
   exit 0
 fi
 

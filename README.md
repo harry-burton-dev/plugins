@@ -29,10 +29,20 @@ This repository is the master copy of each plugin. Cloud environments are moving
 
 ## Cloud environment
 
-Paste this as the environment's setup script. A failed install is printed but doesn't stop sessions from starting.
+Paste this as the environment's setup script. It installs the tools Harry's projects use and then the plugins. A step that fails is printed but doesn't stop sessions from starting. It needs nodejs.org allowed (for Node 26) when the environment's network is limited.
 
 ```bash
 #!/usr/bin/env bash
+# Tools: jq, shellcheck, ripgrep; Node 26 as the default node; pnpm and yarn through corepack.
+apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq jq shellcheck ripgrep >/dev/null || echo "setup: apt install failed"
+if ! node --version | grep -q '^v26\.'; then
+  npm install -g -s n >/dev/null && n -q 26 >/dev/null && hash -r
+  # Cloud VMs put /opt/node22/bin ahead of /usr/local on PATH: install over whichever node comes first too.
+  node --version | grep -q '^v26\.' || { N_PREFIX="$(dirname "$(dirname "$(command -v node)")")" n -q 26 >/dev/null; hash -r; }
+fi
+node --version | grep -q '^v26\.' || echo "setup: node 26 is not the default node (is nodejs.org allowed?)"
+{ command -v corepack >/dev/null || npm install -g -s corepack >/dev/null; } && corepack enable || echo "setup: corepack enable failed"
+# Plugins, from this repository's marketplace.
 claude plugin marketplace add harry-burton-dev/plugins
 for p in outer-pale magister magister-avatar jit deeper-tasks langfuse-observability; do
   claude plugin install "$p@plugins" --scope user || echo "setup: $p failed to install"
