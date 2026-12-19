@@ -5,9 +5,9 @@
   },
   "plugins": [
     {
-      "name": "outerpale-startup",
-      "source": "./plugins/outerpale-startup",
-      "description": "Session start work for every repository: fetches its project CLAUDE.md from claude-setup, and a skill to write one."
+      "name": "outer-pale",
+      "source": "./plugins/outer-pale",
+      "description": "Outer-Pale's session setup in one plugin: Harry's global instructions, repository and global memory in OneDrive, the Linear workflow, the intent reviewer, and a receipt that shows what reached the session."
     },
     {
       "name": "magister",
@@ -18,16 +18,6 @@
       "name": "magister-avatar",
       "source": "./plugins/magister-avatar",
       "description": "Desktop side pane: Magister's avatar while it runs, and its report cut to the finding's link."
-    },
-    {
-      "name": "outerpale-mem",
-      "source": "./plugins/outerpale-mem",
-      "description": "Memory that survives cloud sessions: OneDrive Claude/memory/<repo>/, loaded at session start, consolidated nightly."
-    },
-    {
-      "name": "outerpale-mem-global",
-      "source": "./plugins/outerpale-mem-global",
-      "description": "Global memory every session shares: OneDrive Claude/memory/_global/, loaded at session start, consolidated nightly."
     },
     {
       "name": "send-to-todoist",
@@ -43,6 +33,15 @@
       "name": "deeper-tasks",
       "source": "./plugins/deeper-tasks",
       "description": "Deepen a task before doing it: what a top professional would do, grounded in what the session can reach, rewritten as a prompt with a rubric, eval or test that judges the result."
+    },
+    {
+      "name": "langfuse-observability",
+      "source": {
+        "source": "github",
+        "repo": "langfuse/Claude-Observability-Plugin",
+        "sha": "b1619f994240ad49de4a97caa01d7d7853944fc0"
+      },
+      "description": "Langfuse's Claude Code observability plugin 1.2.2 (langfuse/Claude-Observability-Plugin), pinned. To update, set sha to a newer commit."
     }
   ]
 }
