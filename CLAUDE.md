@@ -5,7 +5,7 @@ Harry's own Claude Code plugins and their marketplace, named `plugins`. This rep
 # Commands
 
 - `claude plugin validate .` checks the marketplace, and `claude plugin validate plugins/<name>` checks one plugin. Both must pass before a PR.
-- `claude plugin test plugins/magister-avatar` and `claude plugin test plugins/send-to-todoist` run the two mods' tests. Run the one your change touches.
+- `claude plugin test plugins/palatine` and `claude plugin test plugins/send-to-todoist` run the two mods' tests. Run the one your change touches.
 - `node --test plugins/outer-pale/tests/` and `bash plugins/outer-pale/tests/hooks.sh` test outer-pale. Both must pass for a change to it.
 
 # Where work happens

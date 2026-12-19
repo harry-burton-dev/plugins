@@ -10,7 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const AGENT = 'magister:magister';
+const AGENT = 'palatine:magister';
 // Machine-written prompts (notifications, subagent reports, reminders) are not the person.
 const MACHINE = /<(?:task-notification|agent-message|system-reminder|local-command-stdout|wake|relay)\b|\[SYSTEM NOTIFICATION/;
 

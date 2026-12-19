@@ -1,0 +1,9 @@
+{
+  "name": "palatine",
+  "version": "0.4.0",
+  "description": "Palatine: Magister, a background second perspective that watches every prompt, on any kind of work, with its desktop side pane. Researches, analyses intent and assumptions, confirms what should stay, and brings alternatives. Never interrupts; findings go to OneDrive Claude/magister/, and the session gets only each finding's link.",
+  "author": {
+    "name": "Harry"
+  },
+  "types": "./types/index.d.ts"
+}
