@@ -13,7 +13,7 @@ On every prompt Harry types, whatever the work: design, code, ops, writing, emai
 
 ## Launch it
 
-Start the `magister:magister` agent with the Agent tool, **in the background**, and carry on with the work. Its brief stands alone, since it hasn't seen this conversation:
+Start the `palatine:magister` agent with the Agent tool, **in the background**, and carry on with the work. Its brief stands alone, since it hasn't seen this conversation:
 
 - what is being worked on, and the goal behind it, in Harry's words where possible
 - the decision or design at hand, and what has been chosen so far
@@ -26,7 +26,7 @@ When it reports `Finding filed: <link>`, add `Magister: <link>` at the end of yo
 
 ## Upload
 
-Magister uploads its own findings. When session start reports findings left in `~/.magister/outbox/`, launch `magister:magister` in the background with the brief "Upload the findings left in `~/.magister/outbox/`; nothing else", and pass on the links it returns as above. Don't upload them from this session, since that means reading them.
+Magister uploads its own findings. When session start reports findings left in `~/.magister/outbox/`, launch `palatine:magister` in the background with the brief "Upload the findings left in `~/.magister/outbox/`; nothing else", and pass on the links it returns as above. Don't upload them from this session, since that means reading them.
 
 How Magister uploads a finding in the outbox and its built variants beside it, with the Microsoft 365 connector:
 

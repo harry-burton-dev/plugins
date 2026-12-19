@@ -10,14 +10,9 @@
       "description": "Outer-Pale's session setup in one plugin: Harry's global instructions, repository and global memory in OneDrive, the Linear workflow, the intent reviewer, and a receipt that shows what reached the session."
     },
     {
-      "name": "magister",
-      "source": "./plugins/magister",
-      "description": "Magister: a background second perspective that watches every prompt, on any kind of work; findings go to OneDrive."
-    },
-    {
-      "name": "magister-avatar",
-      "source": "./plugins/magister-avatar",
-      "description": "Desktop side pane: Magister's avatar while it runs, and its report cut to the finding's link."
+      "name": "palatine",
+      "source": "./plugins/palatine",
+      "description": "Palatine: Magister, a background second perspective that watches every prompt, on any kind of work, and its desktop side pane; findings go to OneDrive, the session gets only their link."
     },
     {
       "name": "send-to-todoist",

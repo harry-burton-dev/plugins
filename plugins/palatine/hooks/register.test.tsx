@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 const PANE = {
-  plugin: 'magister-avatar',
+  plugin: 'palatine',
   component: 'Pane',
   requestId: 'magister',
   props: {
@@ -15,8 +15,8 @@ const PANE = {
 } as const
 const REPORT = {
   agentId: 'a1',
-  subagentType: 'magister:magister',
-  provider: { plugin: 'magister', tier: 'user' },
+  subagentType: 'palatine:magister',
+  provider: { plugin: 'palatine', tier: 'user' },
   status: 'completed',
 } as const
 const LINK = 'https://x-my.sharepoint.com/Claude/magister/2026-11-27-retries.md'
@@ -55,8 +55,8 @@ test('the avatar thinks while Magister runs, then links the finding', async ($, 
     tool_use_id: 't1',
     prompt: 'brief',
     description: 'Magister',
-    subagentType: 'magister:magister',
-    provider: { plugin: 'magister', tier: 'user' },
+    subagentType: 'palatine:magister',
+    provider: { plugin: 'palatine', tier: 'user' },
     parentModel: 'opus',
     background: true,
     fork: false,
@@ -79,8 +79,8 @@ const SPAWN = {
   tool_use_id: 't1',
   prompt: 'brief',
   description: 'Magister',
-  subagentType: 'magister:magister',
-  provider: { plugin: 'magister', tier: 'user' },
+  subagentType: 'palatine:magister',
+  provider: { plugin: 'palatine', tier: 'user' },
   parentModel: 'opus',
   background: true,
   fork: false,
@@ -109,5 +109,5 @@ test('/magister opens the pane on request, which shows at any width, and proves 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const r = await $.command.run({ command: 'magister', args: '', origin: { kind: 'composer' } } as any)
   expect(opened).toContain('magister')
-  expect(String((r as any).text)).toMatch(/magister-avatar \d+\.\d+\.\d+ is loaded/)
+  expect(String((r as any).text)).toMatch(/palatine \d+\.\d+\.\d+ is loaded/)
 })

@@ -5,14 +5,14 @@ import type { Avatar, Mood } from '../types'
 
 // Magister advises Harry, not the session: while it runs its avatar shows in a
 // side pane, and its report reaches the session as its finding's link alone.
-const AGENT = 'magister:magister'
+const AGENT = 'palatine:magister'
 const PANE = 'magister'
-const VERSION = '0.2.0' // keep in step with .claude-plugin/plugin.json
+const VERSION = '0.4.0' // keep in step with .claude-plugin/plugin.json
 // A pane a mod opens by itself is drawn only in a wide window (144 columns, 110
 // once the person has opened it), so the status line always says Magister is running.
 const RUNNING = 'Magister is thinking it over… (/magister to watch)'
 const avatar = atom(
-  { plugin: 'magister-avatar', key: 'avatar' } as const,
+  { plugin: 'palatine', key: 'avatar' } as const,
   { running: 0, last: 'idle' } as Avatar,
   { shape: 'avatar-1' },
 )
@@ -60,7 +60,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'magister',
-      description: "Show Magister's pane (and confirm the magister-avatar mod is loaded here)",
+      description: "Show Magister's pane (and confirm the palatine plugin is loaded here)",
     })
 
     return next(e)
@@ -70,7 +70,7 @@ export const register: Register = on => {
   on('command.run', { command: 'magister' }, async $ => {
     await $.ui.open({ id: PANE, title: 'Magister' })
 
-    return { text: `magister-avatar ${VERSION} is loaded; Magister's pane is open.` }
+    return { text: `palatine ${VERSION} is loaded; Magister's pane is open.` }
   })
 
   on('agent.spawn', { subagentType: AGENT }, async ($, e, next) => {
