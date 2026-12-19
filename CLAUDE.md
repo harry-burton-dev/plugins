@@ -1,6 +1,6 @@
 # plugins
 
-Harry's own Claude Code plugins and their marketplace, named `plugins`. This repository is the master copy of each plugin. It is private.
+Harry's own Claude Code plugins and their marketplace, named `plugins`. This repository is the master copy of each plugin. It is public, so cloud setup scripts can install from it: keep secrets out of it.
 
 # Commands
 
