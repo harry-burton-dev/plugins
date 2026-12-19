@@ -47,6 +47,9 @@ claude plugin marketplace add harry-burton-dev/plugins
 for p in outer-pale magister magister-avatar jit deeper-tasks langfuse-observability; do
   claude plugin install "$p@plugins" --scope user || echo "setup: $p failed to install"
 done
+# Global instructions: the installed outer-pale's copy, so every session loads them as a real CLAUDE.md.
+src="$(printf '%s\n' "$HOME"/.claude/plugins/cache/plugins/outer-pale/*/ | sort -V | tail -1)instructions/global.md"
+if [ -f "$src" ]; then cp "$src" "$HOME/.claude/CLAUDE.md"; else echo "setup: outer-pale's instructions/global.md not found"; fi
 ```
 
 ## Use it
