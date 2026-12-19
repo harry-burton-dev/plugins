@@ -68,6 +68,8 @@ ok "on a cloud VM the hook starts dockerd when it isn't running, silently, and o
 cache="$work/up/cache/outer-pale"
 mkdir -p "$cache/1.0.0" "$work/up/bin" "$work/up/home/.claude"
 cp -R "$root/.claude-plugin" "$root/instructions" "$cache/1.0.0/"
+# The test's own version, whatever the plugin's real one is.
+node -e 'const f=process.argv[1],p=JSON.parse(require("fs").readFileSync(f));p.version="1.0.0";require("fs").writeFileSync(f,JSON.stringify(p))' "$cache/1.0.0/.claude-plugin/plugin.json"
 # shellcheck disable=SC2016  # the stand-in claude expands its own variables
 printf '#!/bin/sh\necho "$*" >> "%s/calls"\n[ "$1 $2" = "plugin update" ] && [ -f "%s/newer" ] && { mkdir -p "%s/1.1.0"; cp -R "%s/1.0.0/." "%s/1.1.0/"; sed -i "s/\\"1.0.0\\"/\\"1.1.0\\"/" "%s/1.1.0/.claude-plugin/plugin.json"; echo "# new instructions" > "%s/1.1.0/instructions/global.md"; }\nexit 0\n' \
   "$work/up" "$work/up" "$cache" "$cache" "$cache" "$cache" "$cache" > "$work/up/bin/claude"

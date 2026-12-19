@@ -1,6 +1,6 @@
 {
   "name": "outer-pale",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Outer-Pale's session setup in one plugin: Harry's global instructions written at session start, repository and global memory in OneDrive, the Linear workflow (one issue per session, one PR per issue), the intent reviewer, and a receipt that shows what reached the session.",
   "author": {
     "name": "Harry"
