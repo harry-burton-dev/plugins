@@ -20,11 +20,15 @@ function context(event, text) {
 function deny(reason) {
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: `magister: ${reason}` } }));
 }
-// Text a command only passes along (a heredoc's body, a commit message, a PR's title or body) reads nothing.
+// Text a command only passes along (a heredoc's body, a commit message, a PR's title or body) reads nothing,
+// unless the shell runs something inside it: $(...) or backticks in double quotes or an unquoted heredoc.
+const RUNS = /\$\(|`/;
 function spoken(cmd) {
   return cmd
-    .replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2[ \t]*(?=\n|$)/g, '')
-    .replace(/(?:-m|--message|--body|--title|-[fF]\s+(?:body|title)=)(?:\s+|=)?(?:"(?:[^"\\]|\\.)*"|'[^']*')/g, '');
+    .replace(/(<<-?\s*(['"]?)(\w+)\2)([^\n]*)\n([\s\S]*?)\n\s*\3[ \t]*(?=\n|$)/g,
+      (all, open, quote, tag, rest, body) => (quote || !RUNS.test(body) ? `${open}${rest}` : all))
+    .replace(/(?:-m|--message|--body|--title|-[fF]\s+(?:body|title)=)(?:\s+|=)?("(?:[^"\\]|\\.)*"|'[^']*')/g,
+      (all, arg) => (arg[0] === '"' && RUNS.test(arg) ? all : ''));
 }
 function inside(file, dir) { const r = path.relative(dir, file); return r !== '' && !r.startsWith('..') && !path.isAbsolute(r); }
 

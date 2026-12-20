@@ -10,7 +10,10 @@ const { execFileSync } = require('child_process');
 
 const BASE = (process.env.LANGFUSE_BASE_URL || 'https://harry-msi-server.tailfb071b.ts.net').replace(/\/+$/, '');
 const MARK = 'palatine-nightly'; // the nightly task's prompt starts with this: its own sessions are left out
-const MACHINE = /<(?:task-notification|agent-message|system-reminder|local-command-stdout|wake|relay)\b|\[SYSTEM NOTIFICATION/;
+// Claude Code attaches <system-reminder> blocks to typed prompts too: drop the blocks, then what is left
+// is Harry's unless it is a notification, a subagent's report or a command's output.
+const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
+const MACHINE = /^\s*(?:<(?:task-notification|agent-message|local-command-stdout|wake|relay)\b|\[SYSTEM NOTIFICATION)/;
 const CLIP = 400;
 
 class Unreachable extends Error {}
@@ -96,12 +99,14 @@ function digest(turns) {
   for (const [id, all] of sessions) {
     all.sort((a, b) => String(a.time).localeCompare(String(b.time)));
     if (all.some(t => text(t.input).includes(MARK))) continue;
-    const ts = all.filter(t => !MACHINE.test(text(t.input)));
+    const ts = all
+      .map(t => ({ ...t, prompt: text(t.input).replace(REMINDER, '').trim() }))
+      .filter(t => t.prompt && !MACHINE.test(t.prompt));
     if (!ts.length) continue;
     kept += ts.length;
     const m = all.map(t => meta(t.metadata)).find(x => x.project) || {};
     const head = `## ${m.project || 'no project'} · ${id}\n${ts[0].time} to ${ts[ts.length - 1].time} · ${ts.length} turns${m.git_branch ? ` · branch ${m.git_branch}` : ''}`;
-    parts.push(`${head}\n\n${ts.map(t => `- Harry: ${clip(text(t.input))}\n  Claude: ${clip(text(t.output))}`).join('\n')}`);
+    parts.push(`${head}\n\n${ts.map(t => `- Harry: ${clip(t.prompt)}\n  Claude: ${clip(text(t.output))}`).join('\n')}`);
   }
   return { text: parts.join('\n\n') + '\n', sessions: parts.length, turns: kept };
 }
