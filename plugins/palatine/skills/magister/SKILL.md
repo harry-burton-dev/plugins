@@ -1,38 +1,38 @@
 ---
 name: magister
-description: Launch Magister - Harry's background second perspective (research, analysis of intent and assumptions, support for sound choices, alternatives and built variants) - and pass on its note. Use on every prompt Harry types, on any kind of work, without being asked and without waiting; also to upload findings left in ~/.magister/outbox/.
+description: Run Magister's nightly review - read a window of Harry's Claude Code sessions from his Langfuse traces and file at most one finding, on patterns across sessions, outside research and choices worth keeping. Use when the palatine nightly scheduled task fires or Harry asks for a Magister review, and to upload findings left in ~/.magister/outbox/.
 ---
 
-Magister makes Harry's work better by feeding him information: it never interrupts and never asks. Its findings are a log of his own, kept in OneDrive under `Claude/magister/`, not part of any project.
+Magister is Harry's second perspective. It doesn't run on prompts. Once a night it reads the day's sessions from his Langfuse traces and files at most one finding for him in OneDrive `Claude/magister/`. Checks on a single change belong to `outer-pale:intent-reviewer` and `jit:run` before a PR. Magister looks across sessions and days.
 
-Magister advises Harry, not this session. The finding in OneDrive is the whole output, and it is for him. This session gets only its link: don't read a finding (in OneDrive or `~/.magister/`), don't summarise it, and don't change the work because Magister ran. A hook refuses those reads. If Harry acts on a finding, he'll say so.
+The finding is for Harry. This session passes on only its link: don't read it, summarise it or act on it. A hook refuses those reads.
 
-## When
+`nightly.js` is `<this skill's base directory>/../../scripts/nightly.js`. It reads the server from `LANGFUSE_BASE_URL`, which the environment sets. OneDrive is reached with the Microsoft 365 connector: `read_resource` on `drive:///users/me` gives the drive named `OneDrive`.
 
-On every prompt Harry types, whatever the work: design, code, ops, writing, email, anything. Magister watches what he is doing and offers what would make it better: research on how others do it, a check of intent and assumptions, confirmation that a choice is sound, or an alternative. It decides for itself whether it has anything to add; the session doesn't filter for it. The prompt hook asks for each launch. If a Magister run from this session is still going, don't start another: put the new prompt in the next brief.
+The scheduled task's prompt must start with `palatine-nightly:`. The digest leaves out every session whose prompt starts with that, so Magister never reviews its own runs.
 
-## Launch it
+## Nightly run
 
-Start the `palatine:magister` agent with the Agent tool, **in the background**, and carry on with the work. Its brief stands alone, since it hasn't seen this conversation:
+1. **Window.** Make a new folder under the scratchpad. Read `Claude/palatine/run-log.md` in OneDrive, if it exists, and save a copy as `<folder>/run-log.md`. `since` is the `until` of its last `ok` line, or 24 hours ago if there is none, but never more than 7 days ago. `until` is now. Write both in UTC, as `YYYY-MM-DDTHH:MM:SSZ`.
+2. **Fetch.** Run `node <nightly.js> fetch --since <since> --until <until> --out <folder>/turns.json`. Exit code 3 means Langfuse didn't answer: log an `unreachable` line (step 5) and stop. The next run covers the gap.
+3. **Digest.** Run `node <nightly.js> digest --in <folder>/turns.json --out <folder>/digests.md`. It prints the number of sessions and turns, and any turns left out for having no session. If there are 0 sessions, log an `ok` line saying so and stop.
+4. **Review.** Start the `palatine:magister` agent in the foreground with this brief: the absolute paths of the digests file and the run log copy, the window, the current date and time, and this session's link. It returns `Finding filed: <link>` or `Nothing material to add.`
+5. **Log.** Add one line to the end of the run log, then upload the whole file to `Claude/palatine/` (create the folder if it is missing) with `sharepoint_upload_file`, `conflictBehavior: "replace"`:
+   - `- <until> · ok · window <since> to <until> · <n> sessions, <m> turns · <finding link, or "nothing material">`
+   - `- <now> · unreachable (<what nightly.js printed>) · window kept open from <since>`
+   - `- <now> · failed (<the step and what it printed>) · window kept open from <since>`: for any other failure, including a non-zero exit from `nightly.js` or the agent not returning. Every run logs a line.
 
-- what is being worked on, and the goal behind it, in Harry's words where possible
-- the decision or design at hand, and what has been chosen so far
-- the files to read, by absolute path
-- the repository name, the Linear scope if any, this session's link, and the current date and time (it has no clock of its own)
-
-## Pass on its link
-
-When it reports `Finding filed: <link>`, add `Magister: <link>` at the end of your next reply, and nothing more. If it said "Nothing material to add", say nothing. Never stop work, ask a question, or change course because of it.
+End with the line you logged, and nothing else.
 
 ## Upload
 
-Magister uploads its own findings. When session start reports findings left in `~/.magister/outbox/`, launch `palatine:magister` in the background with the brief "Upload the findings left in `~/.magister/outbox/`; nothing else", and pass on the links it returns as above. Don't upload them from this session, since that means reading them.
+When session start reports findings left in `~/.magister/outbox/`, start `palatine:magister` in the background with the brief "Upload the findings left in `~/.magister/outbox/`; nothing else", and pass on the links it returns. Don't upload them from this session, because that means reading them.
 
-How Magister uploads a finding in the outbox and its built variants beside it, with the Microsoft 365 connector:
+How Magister uploads a finding from the outbox, with the Microsoft 365 connector:
 
-1. Find the drive: `read_resource` with `drive:///users/me`; use the drive named `OneDrive`.
-2. Find the folder: `read_resource` with `file:///<driveId>/Claude` lists its children, with `magister`'s item id in its URI. If `Claude` or `magister` is missing, create it with `sharepoint_create_folder` (one level per call).
-3. Upload with `sharepoint_upload_file` into that folder (`parentItemId`), using `content` for text and `conflictBehavior: "rename"`, so nothing is overwritten. Upload variants before the finding, and put the names they were saved under in its `attachments`.
-4. A hook removes the finding from the outbox once its upload succeeds. If it fails, leave it: the next session start flags it.
+1. Find the drive: `read_resource` on `drive:///users/me`, the drive named `OneDrive`.
+2. Find the folder: `read_resource` on `file:///<driveId>/Claude` lists its children, and gives `magister`'s item id in its URI. If `Claude` or `magister` is missing, create it with `sharepoint_create_folder`, one level per call.
+3. Upload with `sharepoint_upload_file` into that folder (`parentItemId`), using `content` and `conflictBehavior: "rename"`, so nothing is overwritten.
+4. A hook removes the finding from the outbox once its upload succeeds. If the upload fails, leave the finding: the next session start flags it.
 
-Write only inside `Claude/magister/`.
+Magister writes only inside `Claude/magister/`.
