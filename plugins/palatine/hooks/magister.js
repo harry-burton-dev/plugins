@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Magister's hooks. Silent unless there is something to say; any error prints nothing.
-//   node magister.js session-start  (SessionStart) findings an earlier session didn't get into OneDrive
-//   node magister.js prompt         (UserPromptSubmit) every prompt Harry types: launch Magister, in the background
+//   node magister.js session-start  (SessionStart) findings an earlier run didn't get into OneDrive
 //   node magister.js guard          (PreToolUse) Magister writes only to its outbox and runs no shell; nothing else reads its findings
 //   node magister.js uploaded       (PostToolUse on the OneDrive upload) a finding that arrived leaves the outbox
+// Magister runs once a night over Langfuse traces (the magister skill), not on prompts.
 // MAGISTER_HOME (default ~/.magister) holds the outbox; the eval runner points it elsewhere.
 'use strict';
 const fs = require('fs');
@@ -11,8 +11,6 @@ const os = require('os');
 const path = require('path');
 
 const AGENT = 'palatine:magister';
-// Machine-written prompts (notifications, subagent reports, reminders) are not the person.
-const MACHINE = /<(?:task-notification|agent-message|system-reminder|local-command-stdout|wake|relay)\b|\[SYSTEM NOTIFICATION/;
 
 function home() { return process.env.MAGISTER_HOME || path.join(os.homedir(), '.magister'); }
 function outbox() { return path.join(home(), 'outbox'); }
@@ -22,6 +20,12 @@ function context(event, text) {
 function deny(reason) {
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: `magister: ${reason}` } }));
 }
+// Text a command only passes along (a heredoc's body, a commit message, a PR's title or body) reads nothing.
+function spoken(cmd) {
+  return cmd
+    .replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2[ \t]*(?=\n|$)/g, '')
+    .replace(/(?:-m|--message|--body|--title|-[fF]\s+(?:body|title)=)(?:\s+|=)?(?:"(?:[^"\\]|\\.)*"|'[^']*')/g, '');
+}
 function inside(file, dir) { const r = path.relative(dir, file); return r !== '' && !r.startsWith('..') && !path.isAbsolute(r); }
 
 const modes = {
@@ -29,11 +33,6 @@ const modes = {
     let n = 0;
     try { n = fs.readdirSync(outbox()).filter(f => f.endsWith('.md')).length; } catch {}
     if (n) context('SessionStart', `${n} Magister finding(s) in ${outbox()} didn't reach OneDrive. Launch the ${AGENT} agent in the background to upload them, as the magister skill's "Upload" section says; don't read them yourself.`);
-  },
-  prompt(input) {
-    const p = String(input.prompt || '');
-    if (MACHINE.test(p) || !p.trim()) return;
-    context('UserPromptSubmit', `launch the ${AGENT} agent in the background now, as the magister skill says, to watch what Harry is doing and offer what would make it better, on any kind of work. Carry on without waiting, and when it reports pass on only its link. If a Magister run from this session is still going, don't start another: put this prompt in the next brief.`);
   },
   guard(input) {
     const tool = input.tool_name;
@@ -43,7 +42,7 @@ const modes = {
       // The finding is for Harry: the session gets only its link, so it can't act on what it says.
       const why = 'a Magister finding is for Harry to read in OneDrive, not for this session. Pass on its link only.';
       if (/__(?:read_resource|download_file_content|read_file_content)$/.test(tool) && /Claude\/magister\b/i.test(JSON.stringify(ti))) return deny(why);
-      if (tool === 'Bash' && /\.magister\b/.test(String(ti.command || ''))) return deny(why);
+      if (tool === 'Bash' && /\.magister\b/.test(spoken(String(ti.command || '')))) return deny(why);
       const p = ti.file_path || ti.path;
       const f = p && path.resolve(cwd, p);
       if (/^(?:Read|Grep|Glob)$/.test(tool) && f && (f === home() || inside(f, home()))) return deny(why);

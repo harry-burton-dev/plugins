@@ -12,7 +12,7 @@
     {
       "name": "palatine",
       "source": "./plugins/palatine",
-      "description": "Palatine: Magister, a background second perspective that watches every prompt, on any kind of work, and its desktop side pane; findings go to OneDrive, the session gets only their link."
+      "description": "Palatine: Magister, Harry's second perspective, run once a night over his Langfuse traces: patterns across sessions, outside research, choices worth keeping. Findings go to OneDrive."
     },
     {
       "name": "send-to-todoist",

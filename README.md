@@ -12,7 +12,7 @@ Harry's own Claude Code plugins, in one marketplace.
 | Plugin | What it does |
 |---|---|
 | `outer-pale` | Outer-Pale's session setup in one plugin, merged from outerpale-startup, outerpale-mem, outerpale-mem-global and outerpale-devops. It writes Harry's global instructions (`instructions/global.md`) to `~/.claude/CLAUDE.md` at session start. It loads repository memory (OneDrive `Claude/memory/<repo>/`) and global memory (`Claude/memory/_global/`), with their nightly dreams. It holds the Linear workflow (one issue per session, one PR per issue), the intent reviewer, the `project-claude-md` skill, and the `receipt` skill, which shows from the session's transcript what actually reached it. On a cloud VM it also updates itself and starts `dockerd` |
-| `palatine` | Magister, merged from magister and magister-avatar: a background second perspective on every prompt, with findings in OneDrive `Claude/magister/`, and its avatar in the desktop side pane while it runs |
+| `palatine` | Magister, Harry's second perspective, run once a night by a scheduled task over his Langfuse traces: patterns across sessions, outside research, and choices worth keeping. Findings go to OneDrive `Claude/magister/`, and a run log to `Claude/palatine/run-log.md` |
 | `send-to-todoist` | A desktop mod: send selected text or a reply's action items to Todoist |
 | `jit` | Just-in-time catching tests before every PR |
 | `deeper-tasks` | The `deepen` skill: deepen a task before doing it |
@@ -24,7 +24,7 @@ A project's own `CLAUDE.md` is committed in that project's repository. Nothing h
 
 This repository is the master copy of each plugin. Cloud environments are moving off [claude-setup](https://github.com/harry-burton-dev/claude-setup) to the setup script below. Until an environment switches, it still installs claude-setup's older copies (`plugins.lock`).
 
-`outer-pale`'s tests are in `plugins/outer-pale/tests/`. The tests and docs for Magister (now palatine), jit and deeper-tasks (`tests/` and `docs/` in claude-setup) have not moved.
+`outer-pale`'s tests are in `plugins/outer-pale/tests/`, and `palatine`'s in `plugins/palatine/tests/`. The tests and docs for jit and deeper-tasks, and Magister's older evals and docs (`tests/` and `docs/` in claude-setup), have not moved. Those Magister docs describe the old per-prompt design.
 
 ## Cloud environment
 
@@ -78,7 +78,7 @@ bash plugins/outer-pale/tests/hooks.sh
 ```
 
 ```bash
-claude plugin test plugins/palatine
+node --test plugins/palatine/tests/
 ```
 
 ```bash
