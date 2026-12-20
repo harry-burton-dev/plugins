@@ -7,17 +7,20 @@ Magister is Harry's second perspective. It doesn't run on prompts. Once a night 
 
 The finding is for Harry. This session passes on only its link: don't read it, summarise it or act on it. A hook refuses those reads.
 
-`nightly.js` is `<this skill's base directory>/../../scripts/nightly.js`. OneDrive is reached with the Microsoft 365 connector: `read_resource` on `drive:///users/me` gives the drive named `OneDrive`.
+`nightly.js` is `<this skill's base directory>/../../scripts/nightly.js`. It reads the server from `LANGFUSE_BASE_URL`, which the environment sets. OneDrive is reached with the Microsoft 365 connector: `read_resource` on `drive:///users/me` gives the drive named `OneDrive`.
+
+The scheduled task's prompt must start with `palatine-nightly:`. The digest leaves out every session whose prompt starts with that, so Magister never reviews its own runs.
 
 ## Nightly run
 
-1. **Window.** Read `Claude/palatine/run-log.md` in OneDrive, if it exists. `since` is the `until` of its last `ok` line, or 24 hours ago if there is none, but never more than 7 days ago. `until` is now. Write both in UTC, as `YYYY-MM-DDTHH:MM:SSZ`.
-2. **Fetch.** Make a new folder under the scratchpad, then run `node <nightly.js> fetch --since <since> --until <until> --out <folder>/turns.json`. Exit code 3 means Langfuse didn't answer: log an `unreachable` line (step 5) and stop. The next run covers the gap.
-3. **Digest.** Run `node <nightly.js> digest --in <folder>/turns.json --out <folder>/digests.md`. It prints the number of sessions and turns. If there are 0 sessions, log an `ok` line saying so and stop.
-4. **Review.** Start the `palatine:magister` agent in the foreground with this brief: the digests file's absolute path, the window, the current date and time, and this session's link. It returns `Finding filed: <link>` or `Nothing material to add.`
+1. **Window.** Make a new folder under the scratchpad. Read `Claude/palatine/run-log.md` in OneDrive, if it exists, and save a copy as `<folder>/run-log.md`. `since` is the `until` of its last `ok` line, or 24 hours ago if there is none, but never more than 7 days ago. `until` is now. Write both in UTC, as `YYYY-MM-DDTHH:MM:SSZ`.
+2. **Fetch.** Run `node <nightly.js> fetch --since <since> --until <until> --out <folder>/turns.json`. Exit code 3 means Langfuse didn't answer: log an `unreachable` line (step 5) and stop. The next run covers the gap.
+3. **Digest.** Run `node <nightly.js> digest --in <folder>/turns.json --out <folder>/digests.md`. It prints the number of sessions and turns, and any turns left out for having no session. If there are 0 sessions, log an `ok` line saying so and stop.
+4. **Review.** Start the `palatine:magister` agent in the foreground with this brief: the absolute paths of the digests file and the run log copy, the window, the current date and time, and this session's link. It returns `Finding filed: <link>` or `Nothing material to add.`
 5. **Log.** Add one line to the end of the run log, then upload the whole file to `Claude/palatine/` (create the folder if it is missing) with `sharepoint_upload_file`, `conflictBehavior: "replace"`:
    - `- <until> · ok · window <since> to <until> · <n> sessions, <m> turns · <finding link, or "nothing material">`
    - `- <now> · unreachable (<what nightly.js printed>) · window kept open from <since>`
+   - `- <now> · failed (<the step and what it printed>) · window kept open from <since>`: for any other failure, including a non-zero exit from `nightly.js` or the agent not returning. Every run logs a line.
 
 End with the line you logged, and nothing else.
 

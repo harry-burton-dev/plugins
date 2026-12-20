@@ -108,3 +108,49 @@ test('digest reads content blocks and JSON strings, and clips long text', async 
   assert.match(d, /Harry: from blocks/);
   assert.ok(!d.includes(long) && d.includes('…'), 'long reply clipped');
 });
+
+test('only a session that starts with the marker is left out, even after a system-reminder', async () => {
+  const dir = tmp();
+  const turns = [
+    { sessionId: 'night', time: '2026-12-19T03:00:00Z', input: [{ type: 'text', text: '<system-reminder>x</system-reminder>' }, { type: 'text', text: 'palatine-nightly: run it' }], output: 'Filed.' },
+    { sessionId: 'talk', time: '2026-12-19T12:00:00Z', input: 'the task prompt should start with palatine-nightly', output: 'OK.' },
+  ];
+  fs.writeFileSync(path.join(dir, 'turns.json'), JSON.stringify(turns));
+  const r = await run(['digest', '--in', path.join(dir, 'turns.json'), '--out', path.join(dir, 'digests.md')]);
+  assert.strictEqual(r.code, 0, r.stderr);
+  const d = fs.readFileSync(path.join(dir, 'digests.md'), 'utf8');
+  assert.match(d, /· talk/);
+  assert.doesNotMatch(d, /· night/);
+});
+
+test('turns with no session are left out and counted, and all of them missing is an error', async () => {
+  const dir = tmp();
+  const some = [
+    { sessionId: 's1', time: '2026-12-19T10:00:00Z', input: 'a', output: 'b' },
+    { time: '2026-12-19T10:01:00Z', input: 'c', output: 'd' },
+  ];
+  fs.writeFileSync(path.join(dir, 'some.json'), JSON.stringify(some));
+  let r = await run(['digest', '--in', path.join(dir, 'some.json'), '--out', path.join(dir, 'd1.md')]);
+  assert.strictEqual(r.code, 0, r.stderr);
+  assert.match(r.stdout, /1 sessions, 1 turns, 1 turns with no session left out/);
+  fs.writeFileSync(path.join(dir, 'none.json'), JSON.stringify([{ time: '2026-12-19T10:00:00Z', input: 'a', output: 'b' }]));
+  r = await run(['digest', '--in', path.join(dir, 'none.json'), '--out', path.join(dir, 'd2.md')]);
+  assert.strictEqual(r.code, 1);
+  assert.match(r.stderr, /no session/);
+});
+
+test('a 200 that is not JSON counts as unreachable', async () => {
+  const lf = await langfuse(() => [200, '<html>sign in</html>']);
+  const out = path.join(tmp(), 'turns.json');
+  const r = await run(['fetch', '--since', '2026-12-19T00:00:00Z', '--until', '2026-12-20T00:00:00Z', '--out', out], lf.base);
+  lf.close();
+  assert.strictEqual(r.code, 3);
+  assert.match(r.stderr, /unreachable.*not JSON/);
+  assert.ok(!fs.existsSync(out));
+});
+
+test('fetch needs LANGFUSE_BASE_URL', async () => {
+  const r = await run(['fetch', '--since', '2026-12-19T00:00:00Z', '--until', '2026-12-20T00:00:00Z', '--out', path.join(tmp(), 't.json')], '');
+  assert.strictEqual(r.code, 1);
+  assert.match(r.stderr, /LANGFUSE_BASE_URL/);
+});
