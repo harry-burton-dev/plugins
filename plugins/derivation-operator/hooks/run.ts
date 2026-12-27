@@ -5,7 +5,7 @@ import type { Draft, Rec } from '../types'
 
 export type Item = {
   id: string; record: string; stage: string; target: string; digest: string; decisions: string[]; 'reason for': string[]
-  details: Record<string, unknown>; group: string; title: string; show: any; answer: { Decision: string } | null; then: string
+  details: Record<string, unknown>; group: string; title: string; show: any; answer: { Decision: string; 'Record ID'?: string } | null; then: string
 }
 export type Row = { screen: string; file: string; title: string; waiting: number; answered: number }
 export type Index = { next: { command: string; why: string }; run: string; made: string; stage: string; screens: Row[] }
@@ -40,8 +40,11 @@ const LABELS: Record<string, string> = { 'Extraction, calibrating': 'Calibration
 /** The designed stage that the process's own name for its work belongs to, or -1. */
 export const stageOf = (stages: Stage[], code: string) => stages.findIndex(s => s.codes.includes(LABELS[code] ?? code))
 
-/** Where the run is: the stage of its last event, or of the pack where there is no feed. */
-export const now = (p: Pack) => stageOf(p.stages, p.feed.at(-1)?.stage ?? p.index.stage)
+/** Where the run is: the stage of its last event that names one, or of the pack where none does. */
+export const now = (p: Pack) => stageOf(p.stages, p.feed.findLast(x => stageOf(p.stages, x.stage) >= 0)?.stage ?? p.index.stage)
+
+/** Whether an answer has been followed by another on the same thing. Taking the old one back would wipe out the new one. */
+export const isOvertaken = (p: Pack, r: Rec) => Object.values(p.items).flat().some(i => i.record === r.Kind && i.target === r.Target && i.answer !== null && i.answer['Record ID'] !== r['Record ID'])
 
 /** What a decision still needs before it can be recorded, in words, or "" where one press is enough. */
 export function lacking(i: Item, d: Draft): string {
@@ -51,6 +54,7 @@ export function lacking(i: Item, d: Draft): string {
   if (x === 'Real conflict' && !d.stands) return 'Say what stands.'
   if (x === 'Real conflict' && ['both', 'outside'].includes(d.stands!) && !tidy(d.ruling)) return 'Write the ruling.'
   if (i.record === 'Finding verdict' && x !== 'OK' && !d.fault) return 'Say what is wrong with it.'
+  if (i.record === 'Finding verdict' && x === 'Fix' && d.entry !== undefined && !tidy(d.entry)) return 'The finding cannot be empty. To drop it, reject it.'
   if (i.record === 'Finding verdict' && x === 'Fix' && !Object.keys(corrected(i, d)).length) return 'Correct something first.'
   if (i.show.set === 'terms' && x === 'No' && !d.terms?.length) return 'Tick the terms that are wrong.'
   if (i['reason for'].includes(x) && !tidy(d.reason)) return 'Give a reason.'
@@ -104,9 +108,9 @@ export function takeBack(r: Rec, at: number): Rec {
 }
 
 /** What `import` said of one record. */
-export function outcome(exitCode: number, stdout: string, stderr: string): { ok: boolean; text: string } {
+export function outcome(stdout: string, stderr: string): { ok: boolean; text: string } {
   const why = stdout.split('\n').find(l => /^ {2}(stale|refused): /.test(l))
-  if (exitCode === 0 && /^1 added/m.test(stdout)) return { ok: true, text: '' }
+  if (/^1 added/m.test(stdout)) return { ok: true, text: '' }
   if (why?.startsWith('  stale')) return { ok: false, text: 'Not recorded. It has changed since you saw it, so look at it again.' }
   const said = why?.replace(/^ {2}refused: .*?\): /, '') ?? (tidy(stderr.trim().split('\n').at(-1)) || 'no reason given')
   return { ok: false, text: `Not recorded. The process said: ${said}` }

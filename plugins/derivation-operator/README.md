@@ -14,6 +14,7 @@ Install it with `/plugin install derivation-operator --marketplace harry-burton-
 ```
 claude plugin validate plugins/derivation-operator
 claude plugin test plugins/derivation-operator
+node --test plugins/derivation-operator/tests/run-edge.test.mjs
 python3 plugins/derivation-operator/tests/play.py <e2e-derivation> <new folder>
 node plugins/derivation-operator/tests/against-process.mjs <e2e-derivation> <new folder>
 ```

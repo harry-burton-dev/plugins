@@ -28,7 +28,7 @@ function load(work) {
 }
 const send = (work, r) => {
   const file = join(scratch, 'answer.json'); writeFileSync(file, JSON.stringify([r]))
-  const x = run(['import', work, file, '--who', 'panel=A Person']); return outcome(x.status, x.stdout, x.stderr)
+  const x = run(['import', work, file, '--who', 'panel=A Person']); return outcome(x.stdout, x.stderr)
 }
 const find = (work, i) => Object.values(load(work).items).flat().find(x => x.record === i.record && x.target === i.target)
 

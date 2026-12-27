@@ -1,4 +1,5 @@
 export type Draft = {
+  item?: string; digest?: string // the item it is about, as it was shown
   decision?: string; reason?: string; fault?: string; entry?: string; conditions?: string; table?: string; duty?: string
   stands?: string; ruling?: string; rule?: string; warnings?: Record<string, { Category?: string; Sentence?: string }>; ticks?: Record<string, boolean>; terms?: string[]
 }
@@ -8,7 +9,7 @@ export type Rec = {
 }
 
 export type Open = { work: string; code: string }
-export type Last = { ok: boolean; text: string; record?: Rec; title: string }
+export type Last = { ok: boolean; text: string; isBack: boolean; record?: Rec; title: string }
 
 declare module 'claude-code' {
   interface PluginState {

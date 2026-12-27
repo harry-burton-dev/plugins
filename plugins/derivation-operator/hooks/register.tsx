@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Draft, Last, Open, Rec } from '../types'
 import {
-  asksMore, BY, CATEGORIES, cut, elsewhere, evidence, isCase, lacking, now, offered, outcome, question, readFeed, readStages,
+  asksMore, BY, CATEGORIES, cut, elsewhere, evidence, isCase, isOvertaken, lacking, now, offered, outcome, question, readFeed, readStages,
   record, STANDS, suggested, takeBack, waitingOn, warnings,
 } from './run'
 import type { Item, Pack, Stage } from './run'
@@ -18,7 +18,7 @@ const tick = atom({ plugin: 'derivation-operator', key: 'tick' } as const, 0)
 const place = atom({ plugin: 'derivation-operator', key: 'place' } as const, { file: '', id: '' }, { shape: 'place-1' })
 const draft = atom({ plugin: 'derivation-operator', key: 'draft' } as const, {} as Draft, { shape: 'draft-1' })
 const later = atom({ plugin: 'derivation-operator', key: 'later' } as const, [] as string[], { shape: 'later-1' })
-const last = atom({ plugin: 'derivation-operator', key: 'last' } as const, null as Last | null, { shape: 'last-1' })
+const last = atom({ plugin: 'derivation-operator', key: 'last' } as const, null as Last | null, { shape: 'last-2' })
 const note = atom({ plugin: 'derivation-operator', key: 'note' } as const, '')
 const name = atom({ plugin: 'derivation-operator', key: 'name' } as const, '')
 const saving = atom({ plugin: 'derivation-operator', key: 'saving' } as const, false)
@@ -41,6 +41,7 @@ let seen = ''
 let page: { path: string; png: string } | null = null
 // What is being typed. It is kept out of the state so that no redraw gets in the way of the typing.
 let typed: Draft = {}
+let isSending = false
 
 const strip = (names: string[], at: number) => {
   const dots = names.map((s, i) => {
@@ -92,23 +93,33 @@ const clear = async ($: EngineInterface) => { typed = {}; await update($, draft,
 
 /** Send one record through the process's own import, and say what it said. */
 const send = async ($: EngineInterface, r: Rec, title: string): Promise<boolean> => {
-  const o = await read($, open), who = await read($, name)
-  if (!o || !who || (await read($, saving))) return false
-  await update($, saving, () => true)
-  const file = `${o.work}/review/panel-answer.json`
-  let said: { ok: boolean; text: string }
+  if (isSending) return false
+  isSending = true // set at once, so that a second press finds it
   try {
-    await $.fs.write(file, JSON.stringify([r]))
-    const got = await python($, o, ['import', o.work, file, '--who', `${BY}=${who}`])
-    said = outcome(got.exitCode, got.stdout, got.stderr)
-    await $.fs.remove(file)
-  } catch (e) {
-    said = { ok: false, text: `Not recorded. ${e instanceof Error ? e.message : 'The process could not be run.'}` }
+    const o = await read($, open), who = await read($, name)
+    if (!o || !who) return false
+    await update($, saving, () => true)
+    const file = `${o.work}/review/panel-answer.json`, records = `${o.work}/records.jsonl`, isBack = r.Replaces !== ''
+    let said: { ok: boolean; text: string }
+    try {
+      await $.fs.write(file, JSON.stringify([r]))
+      const got = await python($, o, ['import', o.work, file, '--who', `${BY}=${who}`])
+      said = outcome(got.stdout, got.stderr)
+    } catch (e) {
+      said = { ok: false, text: `Not recorded. ${e instanceof Error ? e.message : 'The process could not be run.'}` }
+    }
+    // The run's own record decides, since an import can keep an answer and then fail at a later step.
+    if (!said.ok && (await $.fs.exists(records)) && (await $.fs.read(records)).includes(r['Record ID'])) said = { ok: true, text: '' }
+    // The import clears the review folder, so the file is most often gone by now.
+    try { if (await $.fs.exists(file)) await $.fs.remove(file) } catch { /* it holds nothing that is not recorded or shown */ }
+    const back = isBack ? (await read($, last))?.record : undefined
+    await update($, last, () => ({ ...said, title, isBack, record: isBack ? (said.ok ? undefined : back) : said.ok ? r : undefined }))
+    await refresh($)
+    return said.ok
+  } finally {
+    isSending = false
+    await update($, saving, () => false)
   }
-  await update($, last, () => ({ ...said, title, ...(said.ok && r.Replaces === '' ? { record: r } : {}) }))
-  await refresh($)
-  await update($, saving, () => false)
-  return said.ok
 }
 
 export const register: Register = on => {
@@ -157,7 +168,7 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button, Input, Select, Progress } = $.ui.resolve(e)
-    const [o, , at, d, put, done, words, who, busy] = [
+    const [o, , at, kept, put, done, words, who, busy] = [
       await read($, open), await read($, tick), await read($, place), await read($, draft), await read($, later),
       await read($, last), await read($, note), await read($, name), await read($, saving),
     ]
@@ -169,16 +180,21 @@ export const register: Register = on => {
     const file = rows.some(r => r.file === at.file) ? at.file : (rows[0]?.file ?? '')
     const all = waitingOn(p, file), list = [...all.filter(i => !put.includes(i.id)), ...all.filter(i => put.includes(i.id))]
     const i = list.find(x => x.id === at.id) ?? list[0]
+    // What was begun on one item is never carried to another, even where the list moves under it.
+    const isOwn = (x: Draft) => x.item === i?.id && x.digest === i?.digest
+    const d: Draft = isOwn(kept) ? kept : {}
+    if (!isOwn(typed)) typed = { item: i?.id, digest: i?.digest }
     const total = rows.reduce((n, r) => n + r.waiting, 0)
     const stage = now(p), event = p.feed.at(-1), blocked = p.index.screens.flatMap(s => p.items[s.file] ?? []).filter(x => x.answer === null && x.decisions.join() === 'Refuse')
 
     const isLive = !!event && event.kind === 'progress' && (await $.clock.now()) - Date.parse(event.at) < QUIET
 
     const goTo = (f: string, id = '') => async () => { await clear($); await update($, place, () => ({ file: f, id })) }
-    const set = (more: Draft) => async () => { await update($, draft, x => ({ ...x, ...more })) }
+    const change = async (fn: (x: Draft) => Draft) => { await update($, draft, x => ({ ...fn(isOwn(x) ? x : {}), item: i?.id, digest: i?.digest })) }
+    const set = (more: Draft) => async () => { await change(x => ({ ...x, ...more })) }
     const full = async (): Promise<Draft> => {
-      const x = await read($, draft)
-      return { ...x, ...typed, warnings: Object.fromEntries(Object.keys({ ...x.warnings, ...typed.warnings }).map(k => [k, { ...x.warnings?.[k], ...typed.warnings?.[k] }])) }
+      const y = await read($, draft), x = isOwn(y) ? y : {}
+      return { ...x, ...(isOwn(typed) ? typed : {}), warnings: Object.fromEntries(Object.keys({ ...x.warnings, ...typed.warnings }).map(k => [k, { ...x.warnings?.[k], ...(isOwn(typed) ? typed.warnings?.[k] : {}) }])) }
     }
     const save = async (item: Item, x: Draft) => {
       const ok = await send($, record(p.index.run, item, x, await $.clock.now()), `${x.decision}: ${item.title}`)
@@ -186,7 +202,7 @@ export const register: Register = on => {
     }
     const decide = (item: Item, decision: string) => async () => {
       const x = { ...(await full()), decision }
-      if (asksMore(item, decision)) return void await update($, draft, y => ({ ...y, decision }))
+      if (asksMore(item, decision)) return void await change(y => ({ ...y, decision }))
       await save(item, x)
     }
     const type = (key: keyof Draft, label: string, value: string, rows_ = 2) => (
@@ -223,16 +239,16 @@ export const register: Register = on => {
           {item.record === 'Gate approval' && warnings(item).map(w => (
             <Box flexDirection="column">
               <Text>! {w.text}</Text>
-              <Select key={`category-${w.id}`} label="Why it is acceptable" value={d.warnings?.[w.id]?.Category ?? ''} options={[{ value: '', label: 'Choose' }, ...CATEGORIES.map(v => ({ value: v }))]} onSelect={(v: string) => { void update($, draft, y => ({ ...y, warnings: { ...y.warnings, [w.id]: { ...y.warnings?.[w.id], Category: v } } })) }} />
+              <Select key={`category-${w.id}`} label="Why it is acceptable" value={d.warnings?.[w.id]?.Category ?? ''} options={[{ value: '', label: 'Choose' }, ...CATEGORIES.map(v => ({ value: v }))]} onSelect={(v: string) => { void change(y => ({ ...y, warnings: { ...y.warnings, [w.id]: { ...y.warnings?.[w.id], Category: v } } })) }} />
               <Input key={`sentence-${w.id}`} label="In a sentence" value={typed.warnings?.[w.id]?.Sentence ?? ''} onInput={(t: string) => { typed = { ...typed, warnings: { ...typed.warnings, [w.id]: { Sentence: t } } } }} onSubmit={() => {}} />
             </Box>
           ))}
           {item['reason for'].includes(x) && type('reason', 'Why', '')}
-          {why !== '' && item['reason for'].includes(x) && <Button key="use-reason" onPress={async () => { typed = { ...typed, reason: why }; await update($, draft, y => ({ ...y, reason: why })) }}>{`Use the process's own reason: ${why}`}</Button>}
+          {why !== '' && item['reason for'].includes(x) && <Button key="use-reason" onPress={async () => { typed = { ...typed, reason: why }; await change(y => ({ ...y, reason: why })) }}>{`Use the process's own reason: ${why}`}</Button>}
           <Box flexDirection="row" gap={1}>
             <Button key="record" variant="primary" onPress={async () => {
               const y = await full(), missing = lacking(item, y)
-              if (missing) return void await update($, last, () => ({ ok: false, text: missing, title: '' }))
+              if (missing) return void await update($, last, () => ({ ok: false, text: missing, title: '', isBack: false }))
               await save(item, y)
             }}>Record it</Button>
             <Button key="cancel" onPress={async () => { await clear($); await update($, last, () => null) }}>Back</Button>
@@ -300,8 +316,12 @@ export const register: Register = on => {
 
         {done && (
           <Box flexDirection="column">
-            <Text>{done.ok ? (done.record ? `✓ Recorded. ${done.title}` : `↶ Taken back. ${done.title}`) : `! ${done.text}`}</Text>
-            {done.ok && done.record && <Button key="undo" onPress={async () => { await send($, takeBack(done.record!, await $.clock.now()), done.title) }}>↶ Take it back</Button>}
+            <Text>{!done.ok ? `! ${done.text}${done.isBack ? ' Your answer still stands.' : ''}` : done.isBack ? `↶ Taken back. ${done.title}` : `✓ Recorded. ${done.title}`}</Text>
+            {done.record && !isOvertaken(p, done.record) && <Button key="undo" onPress={async () => {
+              const r = done.record!
+              await refresh($)
+              if (pack && !isOvertaken(pack, r)) await send($, takeBack(r, await $.clock.now()), done.title)
+            }}>↶ Take it back</Button>}
           </Box>
         )}
 
