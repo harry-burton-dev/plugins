@@ -11,7 +11,7 @@ Harry's own Claude Code plugins, in one marketplace.
 
 | Plugin | What it does |
 |---|---|
-| `outer-pale` | Outer-Pale's session setup in one plugin, merged from outerpale-startup, outerpale-mem, outerpale-mem-global and outerpale-devops. It writes Harry's global instructions (`instructions/global.md`) to `~/.claude/CLAUDE.md` at session start. It loads repository memory (OneDrive `Claude/memory/<repo>/`) and global memory (`Claude/memory/_global/`), with their nightly dreams. It holds the Linear workflow (one issue per session, one PR per issue), the intent reviewer, the `project-claude-md` skill, and the `receipt` skill, which shows from the session's transcript what actually reached it. On a cloud VM it also updates itself and starts `dockerd` |
+| `outer-pale` | Outer-Pale's session setup in one plugin, merged from outerpale-startup, outerpale-mem, outerpale-mem-global and outerpale-devops. It writes Harry's global instructions (`instructions/global.md`) to `~/.claude/CLAUDE.md` at session start. It loads repository memory (OneDrive `Claude/memory/<repo>/`) and global memory (`Claude/memory/_global/`), with their nightly dreams, and harvests proposals for them from the day's Langfuse traces. It holds the Linear workflow (one issue per session, one PR per issue), the intent reviewer, the `project-claude-md` skill, and the `receipt` skill, which shows from the session's transcript what actually reached it. On a cloud VM it also updates itself and starts `dockerd` |
 | `palatine` | Magister, Harry's second perspective, run once a night by a scheduled task over his Langfuse traces: patterns across sessions, outside research, and choices worth keeping. Findings go to OneDrive `Claude/magister/`, and a run log to `Claude/palatine/run-log.md` |
 | `send-to-todoist` | A desktop mod: send selected text or a reply's action items to Todoist |
 | `jit` | Just-in-time catching tests before every PR |
@@ -50,6 +50,12 @@ done
 src="$(printf '%s\n' "$HOME"/.claude/plugins/cache/plugins/outer-pale/*/ | sort -V | tail -1)instructions/global.md"
 if [ -f "$src" ]; then cp "$src" "$HOME/.claude/CLAUDE.md"; else echo "setup: outer-pale's instructions/global.md not found"; fi
 ```
+
+## Reading traces
+
+The harvest and Magister read sessions back from Langfuse with `plugins/outer-pale/scripts/traces.js`. The environment they run in needs `LANGFUSE_BASE_URL`, and a key that can read. The server must let that address reach `/api/public/v2/observations` (Langfuse v4) or `/api/public/traces` (older). An address that only accepts traces returns 404 for both, and each run then logs `unreachable`.
+
+Give that environment a Viewer (read-only) project key of its own, so ordinary sessions can't read past conversations.
 
 ## Use it
 

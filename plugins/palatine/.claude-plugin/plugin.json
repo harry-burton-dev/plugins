@@ -1,6 +1,6 @@
 {
   "name": "palatine",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Palatine: Magister, Harry's second perspective, run once a night over his Langfuse traces. Looks for patterns across sessions, brings outside research, and confirms choices worth keeping. Findings go to OneDrive Claude/magister/; a run log goes to Claude/palatine/run-log.md.",
   "author": {
     "name": "Harry"

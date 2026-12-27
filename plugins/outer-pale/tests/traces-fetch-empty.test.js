@@ -8,7 +8,7 @@ const path = require('path');
 const http = require('http');
 const { execFile } = require('child_process');
 
-const SCRIPT = path.join(__dirname, '..', 'scripts', 'nightly.js');
+const SCRIPT = path.join(__dirname, '..', 'scripts', 'traces.js');
 if (!fs.existsSync(SCRIPT)) process.exit(77);
 
 function run(args, base) {
@@ -21,7 +21,7 @@ function run(args, base) {
 test('an empty window fetches [] with exit 0 and digests to 0 sessions', async () => {
   const server = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ data: [], meta: {} })); });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'palatine-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'traces-'));
   const turns = path.join(dir, 'turns.json');
   const r = await run(['fetch', '--since', '2026-12-19T00:00:00Z', '--until', '2026-12-20T00:00:00Z', '--out', turns], `http://127.0.0.1:${server.address().port}`);
   server.close();
