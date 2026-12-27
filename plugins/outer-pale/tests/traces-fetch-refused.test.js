@@ -8,7 +8,7 @@ const path = require('path');
 const net = require('net');
 const { execFile } = require('child_process');
 
-const SCRIPT = path.join(__dirname, '..', 'scripts', 'nightly.js');
+const SCRIPT = path.join(__dirname, '..', 'scripts', 'traces.js');
 if (!fs.existsSync(SCRIPT)) process.exit(77);
 
 test('fetch exits 3 and writes nothing when nothing is listening', async () => {
@@ -16,7 +16,7 @@ test('fetch exits 3 and writes nothing when nothing is listening', async () => {
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const port = srv.address().port;
   await new Promise(r => srv.close(r));
-  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'palatine-')), 'turns.json');
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'traces-')), 'turns.json');
   const env = { ...process.env, LANGFUSE_BASE_URL: `http://127.0.0.1:${port}`, NO_PROXY: '127.0.0.1', no_proxy: '127.0.0.1' };
   delete env.LANGFUSE_PUBLIC_KEY; delete env.LANGFUSE_SECRET_KEY;
   const r = await new Promise(resolve => execFile('node', [SCRIPT, 'fetch', '--since', '2026-12-19T00:00:00Z', '--until', '2026-12-20T00:00:00Z', '--out', out], { env },

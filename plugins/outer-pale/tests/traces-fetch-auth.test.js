@@ -8,7 +8,7 @@ const path = require('path');
 const http = require('http');
 const { execFile } = require('child_process');
 
-const SCRIPT = path.join(__dirname, '..', 'scripts', 'nightly.js');
+const SCRIPT = path.join(__dirname, '..', 'scripts', 'traces.js');
 if (!fs.existsSync(SCRIPT)) process.exit(77);
 
 test('fetch sends the keys as Basic auth on every page', async () => {
@@ -20,7 +20,7 @@ test('fetch sends the keys as Basic auth on every page', async () => {
     res.end(JSON.stringify(cursor ? { data: [], meta: {} } : { data: [], meta: { cursor: 'next' } }));
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'palatine-')), 'turns.json');
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'traces-')), 'turns.json');
   const env = { ...process.env, LANGFUSE_BASE_URL: `http://127.0.0.1:${server.address().port}`, NO_PROXY: '127.0.0.1', no_proxy: '127.0.0.1',
     LANGFUSE_PUBLIC_KEY: 'pk-lf-test', LANGFUSE_SECRET_KEY: 'sk-lf-secret' };
   const r = await new Promise(resolve => execFile('node', [SCRIPT, 'fetch', '--since', '2026-12-19T00:00:00Z', '--until', '2026-12-20T00:00:00Z', '--out', out], { env },

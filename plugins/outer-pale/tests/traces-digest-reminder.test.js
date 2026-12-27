@@ -7,11 +7,11 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const SCRIPT = path.join(__dirname, '..', 'scripts', 'nightly.js');
+const SCRIPT = path.join(__dirname, '..', 'scripts', 'traces.js');
 if (!fs.existsSync(SCRIPT)) process.exit(77);
 
 test('a typed prompt that carries a system-reminder block stays in the digest', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'palatine-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'traces-'));
   const turns = [
     { sessionId: 's1', time: '2026-12-19T10:00:00Z', metadata: { project: 'outer-office' },
       input: { role: 'user', content: [{ type: 'text', text: '<system-reminder>CLAUDE.md loaded</system-reminder>' }, { type: 'text', text: 'design the diary sync' }] },

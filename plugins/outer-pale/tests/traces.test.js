@@ -7,8 +7,8 @@ const path = require('path');
 const http = require('http');
 const { execFile } = require('child_process');
 
-const SCRIPT = path.join(__dirname, '..', 'scripts', 'nightly.js');
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'palatine-'));
+const SCRIPT = path.join(__dirname, '..', 'scripts', 'traces.js');
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'traces-'));
 
 // Run the script as the nightly skill does, against a stand-in Langfuse on localhost.
 function run(args, base) {

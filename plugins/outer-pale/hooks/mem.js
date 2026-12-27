@@ -4,7 +4,7 @@
 //   node mem.js stop           (Stop) don't finish with proposals not yet uploaded, and after real work, review what
 //                              is worth saving (once per stop; never loops)
 //   node mem.js uploaded       (PostToolUse on the OneDrive upload) a proposal that arrived leaves the outbox
-//   node mem.js guard          (PreToolUse) the loader only reads
+//   node mem.js guard          (PreToolUse) the loader only reads, and the harvester writes only to the two outboxes
 // OUTERPALE_MEM_HOME (default ~/.outerpale-mem) holds the outbox.
 'use strict';
 const fs = require('fs');
@@ -15,8 +15,15 @@ const { execFileSync } = require('child_process');
 // What the loader may not do: run commands, edit files, or change OneDrive through the connector.
 const WRITES = /^(?:Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.+__sharepoint_(?:upload_file|update_file|delete_item|move_item|rename_item|copy_item|create_folder))$/;
 const LOADER = 'outer-pale:loader';
+const HARVESTER = 'outer-pale:harvester';
 function home() { return process.env.OUTERPALE_MEM_HOME || path.join(os.homedir(), '.outerpale-mem'); }
 function outbox() { return path.join(home(), 'outbox'); }
+// The harvester reads old conversations, which can quote anything: what it writes stays in the outboxes (memg.js holds the global one).
+function harvesterMay(input) {
+  if (input.tool_name !== 'Write') return false;
+  const dir = path.dirname(path.resolve(input.cwd || process.cwd(), String((input.tool_input || {}).file_path || '')));
+  return dir === outbox() || dir === path.join(process.env.OUTERPALE_MEM_GLOBAL_HOME || path.join(os.homedir(), '.outerpale-mem-global'), 'outbox');
+}
 function pending() { try { return fs.readdirSync(outbox()).filter(f => f.endsWith('.md')); } catch { return []; } }
 // Where the pending proposals go, from each one's repo: header ("" when a file has none).
 function destinations() {
@@ -83,6 +90,10 @@ const modes = {
     fs.rmSync(path.join(outbox(), name), { force: true });
   },
   guard(input) {
+    if (input.agent_type === HARVESTER && WRITES.test(input.tool_name) && !harvesterMay(input)) {
+      out({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: `outerpale-mem: the harvester only writes proposals, into ${outbox()} or the global memory's outbox.` } });
+      return;
+    }
     if (input.agent_type !== LOADER || !WRITES.test(input.tool_name)) return;
     out({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'outerpale-mem: the loader only reads memory; it never writes or runs commands.' } });
   },
