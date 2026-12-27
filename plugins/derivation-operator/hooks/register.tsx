@@ -147,6 +147,13 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // In a cloud session the app comes and goes, and a panel opened while it was away was drawn nowhere.
+  on('session.attach', async ($, e, next) => {
+    const got = await next(e)
+    if (await read($, open)) void $.ui.open({ id: PANE, title: TITLE })
+    return got
+  })
+
   on('command.run', { command: 'derivation-run' }, async $ => {
     const r = await $.ui.open({ id: PANE, title: TITLE })
     return { text: r.isPlaced ? 'Panel opened.' : `No panel here: ${r.reason}` }
@@ -163,7 +170,7 @@ export const register: Register = on => {
     await refresh($)
     const r = await $.ui.open({ id: PANE, title: TITLE })
     const now_ = pack as Pack | null
-    return { result: [r.isPlaced ? 'The panel is open.' : `No panel here: ${r.reason}`, await read($, note), now_ ? `${now_.index.screens.reduce((n, s) => n + s.waiting, 0)} waiting.` : ''].filter(Boolean).join(' ') }
+    return { result: [r.isPlaced ? 'The panel is open.' : `The run is loaded. The panel opens when the app is next here (${r.reason}).`, await read($, note), now_ ? `${now_.index.screens.reduce((n, s) => n + s.waiting, 0)} waiting.` : ''].filter(Boolean).join(' ') }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {

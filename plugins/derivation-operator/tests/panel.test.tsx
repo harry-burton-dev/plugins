@@ -11,7 +11,7 @@ const item = (n: number, more: object = {}) => ({
 const gate = { ...item(9), id: 'gate', record: 'Gate approval', target: 'G3', title: 'Source claims', decisions: ['Refuse'], 'reason for': [], details: { Warnings: {} }, show: { lines: [{ id: 'x', state: 'Blocker', text: 'One is open', items: [] }] } }
 
 function world(on: any, answer = '1 added, 0 already there, 0 stale, 0 refused.\n') {
-  const files: Record<string, string> = {}, sent: any[] = [], argv: string[][] = [], store: Record<string, unknown> = {}
+  const files: Record<string, string> = {}, sent: any[] = [], opened: number[] = [], argv: string[][] = [], store: Record<string, unknown> = {}
   let items = [item(1), item(2)]
   const write = () => {
     files['/run/review/conflicts.json'] = JSON.stringify({ items })
@@ -29,7 +29,7 @@ function world(on: any, answer = '1 added, 0 already there, 0 stale, 0 refused.\
   on('clock.now', () => ({ value: 1767348000000 }))
   on('store.get', (_: any, e: any) => ({ value: store[e.key] }))
   on('store.set', (_: any, e: any) => { store[e.key] = e.value; return { value: undefined } })
-  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.open', () => { opened.push(1); return { value: { isPlaced: true } } })
   on('fs.exists', (_: any, e: any) => ({ value: e.path in files }))
   on('fs.read', (_: any, e: any) => ({ value: files[e.path] }))
   on('fs.write', (_: any, e: any) => { files[e.path] = e.content ?? e.text ?? e.data; return { value: undefined } })
@@ -44,7 +44,7 @@ function world(on: any, answer = '1 added, 0 already there, 0 stale, 0 refused.\
     write()
     return done(answer)
   })
-  return { files, sent, argv }
+  return { files, sent, argv, opened }
 }
 const PANE = {
   plugin: 'derivation-operator', component: 'Pane', requestId: 'derivation-operator', surface: 'desktop',
@@ -115,4 +115,14 @@ test('an answer that the process turns down is said to be not recorded', async (
 
 test('marked words are cut out by character, however wide', () => {
   expect(cut('a 🔔 bell rings', [[2, 8]])).toEqual([{ text: 'a ', isMarked: false }, { text: '🔔 bell', isMarked: true }, { text: ' rings', isMarked: false }])
+})
+
+test('the panel opens again when the app comes back', async ($, on) => {
+  const w = world(on)
+  on('session.attach', (_, e) => ({ clientId: e.clientId }))
+  await $.session.attach({ surface: 'desktop', clientId: 'c' })
+  expect(w.opened.length).toBe(0)
+  await start($)
+  await $.session.attach({ surface: 'desktop', clientId: 'c' })
+  expect(w.opened.length).toBe(2)
 })
