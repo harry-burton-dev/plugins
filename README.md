@@ -14,6 +14,7 @@ Harry's own Claude Code plugins, in one marketplace.
 | `outer-pale` | Outer-Pale's session setup in one plugin, merged from outerpale-startup, outerpale-mem, outerpale-mem-global and outerpale-devops. It writes Harry's global instructions (`instructions/global.md`) to `~/.claude/CLAUDE.md` at session start. It loads repository memory (OneDrive `Claude/memory/<repo>/`) and global memory (`Claude/memory/_global/`), with their nightly dreams. It holds the Linear workflow (one issue per session, one PR per issue), the intent reviewer, the `project-claude-md` skill, and the `receipt` skill, which shows from the session's transcript what actually reached it. On a cloud VM it also updates itself and starts `dockerd` |
 | `palatine` | Magister, Harry's second perspective, run once a night by a scheduled task over his Langfuse traces: patterns across sessions, outside research, and choices worth keeping. Findings go to OneDrive `Claude/magister/`, and a run log to `Claude/palatine/run-log.md` |
 | `send-to-todoist` | A desktop mod: send selected text or a reply's action items to Todoist |
+| `derivation-operator` | A desktop mod: a panel beside the chat that shows a source derivation run and records your answers to it |
 | `jit` | Just-in-time catching tests before every PR |
 | `deeper-tasks` | The `deepen` skill: deepen a task before doing it |
 | `langfuse-observability` | Langfuse's plugin (session traces to Harry's Langfuse), pinned to a commit; not kept here |
@@ -83,4 +84,5 @@ node --test plugins/palatine/tests/
 
 ```bash
 claude plugin test plugins/send-to-todoist
+claude plugin test plugins/derivation-operator
 ```
