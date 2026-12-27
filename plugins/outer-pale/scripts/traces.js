@@ -112,9 +112,8 @@ function digest(turns, max = CLIP) {
   for (const [id, all] of sessions) {
     all.sort((a, b) => String(a.time).localeCompare(String(b.time)));
     const typed = all.map(t => ({ ...t, prompt: text(t.input).replace(REMINDER, '').trim() }));
-    if (typed.some(t => MARKS.some(m => t.prompt.startsWith(m)))) continue;
     const ts = typed.filter(t => t.prompt && !MACHINE.test(t.prompt));
-    if (!ts.length) continue;
+    if (!ts.length || MARKS.some(m => ts[0].prompt.startsWith(m))) continue;
     kept += ts.length;
     const m = all.map(t => meta(t.metadata)).find(x => x.project) || {};
     const head = `## ${m.project || 'no project'} · ${id}\n${ts[0].time} to ${ts[ts.length - 1].time} · ${ts.length} turns${m.git_branch ? ` · branch ${m.git_branch}` : ''}`;

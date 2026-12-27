@@ -32,7 +32,9 @@ Write at most 8 proposals, the strongest first. Writing none is a good answer on
 
 ## Writing a proposal
 
-One memory per file, named `<YYYYMMDDTHHMM>-harvest-<slug>.md`. If it would hold in any repository, it goes in the global outbox. If it is about one repository, it goes in the repository outbox, and only if the brief lists that repository.
+One memory per file, named `<YYYYMMDDTHHMM>-harvest-<slug>.md` from the brief's time. If it would hold in any repository, it goes in the global outbox. If it is about one repository, it goes in the repository outbox, and only if the brief lists that repository. If you can't tell, choose the repository.
+
+A correction about one repository is `feedback`. A request Harry keeps repeating is a global `pattern`: record the habit and what could take it over, not an instruction to do it unasked.
 
 ```
 ---
@@ -40,7 +42,7 @@ name: "<short title>"
 description: "<one line: what it is and when it matters>"
 type: "<global: profile|preference|lesson|environment|pattern|reference; repository: project|feedback|user|reference>"
 repo: "<repository name; leave this line out for global>"
-session: "<the session's ID, from the digest>"
+session: "<the session IDs it rests on, from the digest>"
 trace: "<the trace IDs it rests on>"
 created: "<the brief's time, ISO 8601>"
 ---
