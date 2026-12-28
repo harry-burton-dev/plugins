@@ -1,0 +1,9 @@
+{
+  "name": "derivation-operator",
+  "version": "0.1.0",
+  "description": "A panel beside the chat for a source derivation run: where the run is, what waits for you, and your answers recorded through the process's own checks.",
+  "author": {
+    "name": "Harry"
+  },
+  "types": "./types/index.d.ts"
+}
