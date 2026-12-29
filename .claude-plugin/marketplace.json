@@ -30,11 +30,6 @@
       "description": "Deepen a task before doing it: what a top professional would do, grounded in what the session can reach, rewritten as a prompt with a rubric, eval or test that judges the result."
     },
     {
-      "name": "derivation-operator",
-      "source": "./plugins/derivation-operator",
-      "description": "A panel beside the chat for a source derivation run: where it is, what waits for you, and your answers recorded through the process's own checks."
-    },
-    {
       "name": "langfuse-observability",
       "source": {
         "source": "github",
